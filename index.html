@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>iGET 2026 — Conference Tracker</title>
+<style>
+  :root {
+    --ieee-blue:    #1a3a6b;
+    --ieee-blue-lt: #2a62c0;
+    --ieee-orange:  #e87722;
+    --bg:           #f0f3f8;
+    --surface:      #ffffff;
+    --surface-2:    #f7f9fc;
+    --border:       #dde1e8;
+    --text:         #1a2035;
+    --text-muted:   #6b7280;
+    --green:        #16a34a;
+    --red:          #dc2626;
+    --yellow:       #d97706;
+    --purple:       #7c3aed;
+    --radius:       10px;
+    --shadow:       0 2px 12px rgba(26,58,107,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+
+  /* ---- LOGIN SCREEN ---- */
+  #login-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #0d2147 0%, #1a3a6b 60%, #2a62c0 100%);
+  }
+  .login-card {
+    background: #fff; border-radius: 16px; padding: 40px 36px;
+    width: 100%; max-width: 400px; box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+  }
+  .login-logo {
+    text-align: center; margin-bottom: 28px;
+  }
+  .login-logo .brand {
+    font-size: 28px; font-weight: 800; color: var(--ieee-blue); letter-spacing: -0.5px;
+  }
+  .login-logo .brand span { color: var(--ieee-orange); }
+  .login-logo .sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .login-form { display: flex; flex-direction: column; gap: 16px; }
+  .login-form label { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 5px; }
+  .login-form select, .login-form input {
+    width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 14px; font-family: inherit; outline: none;
+    transition: border-color 0.15s;
+  }
+  .login-form select:focus, .login-form input:focus { border-color: var(--ieee-blue-lt); }
+  .login-btn {
+    background: var(--ieee-blue); color: #fff; border: none; padding: 13px;
+    border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: background 0.2s; margin-top: 4px;
+  }
+  .login-btn:hover { background: var(--ieee-blue-lt); }
+  .login-btn:disabled { opacity: 0.75; cursor: not-allowed; }
+  .login-btn .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .login-error { background: #fee2e2; color: #b91c1c; padding: 10px 14px; border-radius: 7px; font-size: 13px; display: none; }
+  .setup-link { text-align: center; margin-top: 16px; font-size: 12px; color: var(--text-muted); }
+  .setup-link a { color: var(--ieee-blue-lt); cursor: pointer; text-decoration: underline; }
+
+  /* ---- SETUP PANEL ---- */
+  #setup-panel {
+    background: #fef3c7; border-top: 3px solid var(--ieee-orange);
+    padding: 12px 20px; display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  #setup-panel input { flex: 1; min-width: 260px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: monospace; }
+  #setup-panel button { background: var(--ieee-blue); color: #fff; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+
+  /* ---- APP SHELL ---- */
+  #app-shell { display: none; }
+  .app-header {
+    background: var(--ieee-blue); color: #fff; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .app-header .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .app-header .logo span { color: var(--ieee-orange); }
+  .user-info { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .user-badge {
+    background: rgba(255,255,255,0.15); border-radius: 20px;
+    padding: 4px 12px; display: flex; align-items: center; gap: 6px; font-size: 12px;
+  }
+  .role-pip { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+  .role-pip.editor { background: #facc15; }
+  .role-pip.viewer { background: #94a3b8; }
+  .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: #f87171; }
+  .conn-dot.connected { background: #4ade80; }
+  .logout-btn { background: none; border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .logout-btn:hover { background: rgba(255,255,255,0.1); }
+
+  /* ---- TABS ---- */
+  .tabs-bar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; gap: 0; overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 14px 18px; border: none; background: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: var(--text-muted);
+    border-bottom: 3px solid transparent; white-space: nowrap; transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn.active { color: var(--ieee-blue); border-bottom-color: var(--ieee-orange); }
+  .tab-btn:hover { color: var(--ieee-blue); }
+  .tab-btn.admin-only { display: none; }
+
+  /* ---- SECTIONS ---- */
+  .section { display: none; padding: 24px; }
+  .section.active { display: block; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .section-title { font-size: 18px; font-weight: 700; color: var(--ieee-blue); }
+  .section-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* ---- BUTTONS ---- */
+  .btn { padding: 8px 16px; border-radius: 7px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--ieee-blue); color: #fff; }
+  .btn-orange  { background: var(--ieee-orange); color: #fff; }
+  .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-danger  { background: var(--red); color: #fff; }
+  .btn-sm      { padding: 4px 10px; font-size: 12px; }
+
+  /* ---- SEARCH ---- */
+  .search-box { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 13px; width: 220px; outline: none; }
+  .search-box:focus { border-color: var(--ieee-blue-lt); }
+
+  /* ---- TABLE ---- */
+  .table-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--ieee-blue); color: #fff; padding: 11px 14px; text-align: left; font-weight: 600; font-size: 12px; letter-spacing: 0.04em; white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; max-width: 240px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface-2); }
+
+  /* ---- BADGES ---- */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; }
+  .badge-green  { background: #dcfce7; color: #15803d; }
+  .badge-red    { background: #fee2e2; color: #b91c1c; }
+  .badge-yellow { background: #fef3c7; color: #b45309; }
+  .badge-blue   { background: #dbeafe; color: #1d4ed8; }
+  .badge-purple { background: #ede9fe; color: #6d28d9; }
+  .badge-gray   { background: #f3f4f6; color: #4b5563; }
+  .badge-orange { background: #ffedd5; color: #c2410c; }
+
+  /* ---- MODAL ---- */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 28px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+  .modal-title { font-size: 17px; font-weight: 700; color: var(--ieee-blue); margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid var(--ieee-orange); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .form-group input, .form-group select, .form-group textarea { padding: 8px 11px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 13px; font-family: inherit; outline: none; transition: border-color 0.15s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--ieee-blue-lt); }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* ---- USERS PAGE ---- */
+  .users-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 4px; }
+  .user-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+  }
+  .user-card-header { display: flex; align-items: center; gap: 12px; }
+  .user-avatar {
+    width: 44px; height: 44px; border-radius: 50%; background: var(--ieee-blue);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; flex-shrink: 0;
+  }
+  .user-card-name { font-weight: 700; font-size: 15px; color: var(--text); }
+  .user-card-email { font-size: 12px; color: var(--text-muted); }
+  .user-card-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .user-card-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+  /* ---- SEED PANEL ---- */
+  .seed-panel { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; }
+  .seed-panel h3 { font-size: 14px; color: #92400e; margin-bottom: 8px; }
+  .seed-panel p { font-size: 12px; color: #78350f; margin-bottom: 12px; }
+  .seed-row { display: flex; gap: 8px; align-items: center; }
+  .seed-row input { flex: 1; padding: 8px 11px; border: 1px solid #fcd34d; border-radius: 7px; font-size: 13px; }
+
+  /* ---- STATS ---- */
+  .stats-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .stat-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+  .stat-chip .num { font-size: 18px; font-weight: 800; color: var(--ieee-blue); }
+
+  /* ---- MISC ---- */
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .loading { text-align: center; padding: 32px; color: var(--text-muted); font-size: 13px; }
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--ieee-blue); color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 999; transform: translateY(80px); opacity: 0; transition: all 0.3s; }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.error { background: var(--red); }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .section { padding: 16px; }
+    .app-header { padding: 0 16px; }
+    .tabs-bar { padding: 0 8px; }
+    .tab-btn { padding: 12px 12px; font-size: 12px; }
+    .search-box { width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     LOGIN SCREEN
+============================================================ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="brand"><span>iGET</span> 2026</div>
+      <div class="sub">Conference Tracker &nbsp;·&nbsp; Internal Use Only</div>
+    </div>
+    <div class="login-form">
+      <div>
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="Enter your email address"
+               onkeydown="if(event.key==='Enter') document.getElementById('login-pin').focus()"/>
+      </div>
+      <div>
+        <label>PIN</label>
+        <input type="password" id="login-pin" placeholder="Enter your PIN" maxlength="8"
+               onkeydown="if(event.key==='Enter') doLogin()"/>
+      </div>
+      <div id="login-error" class="login-error"></div>
+      <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <!--
+    SETUP: Uncomment below to reconfigure the Google Sheets connection.
+    Paste your new Apps Script Web App URL and click Save & Connect.
+
+    <div class="setup-link">
+      <a onclick="toggleSetup()">Configure Google Sheets connection</a>
+    </div>
+    <div id="setup-panel" style="margin-top:16px; background:#fef3c7; border-radius:8px; padding:14px; display:none; flex-direction:column; gap:8px;">
+      <strong style="font-size:12px;">Apps Script Web App URL</strong>
+      <input type="text" id="script-url-input" placeholder="https://script.google.com/macros/s/...../exec" style="width:100%; padding:8px 10px; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-family:monospace;"/>
+      <button onclick="saveScriptUrl()" style="background:var(--ieee-blue);color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;">Save & Connect</button>
+    </div>
+    -->
+
+</div>
+</div>
+
+<!-- ============================================================
+     APP SHELL
+============================================================ -->
+<div id="app-shell">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="logo"><span>iGET</span> 2026 Conference Tracker</div>
+    <div class="user-info">
+      <div class="conn-dot" id="conn-dot"></div>
+      <div class="user-badge" id="user-badge">
+        <div class="role-pip" id="role-pip"></div>
+        <span id="user-display">—</span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <nav class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab('tasks',this)">📋 Tasks</button>
+    <button class="tab-btn" onclick="switchTab('queries',this)">📬 Queries</button>
+    <button class="tab-btn" onclick="switchTab('papers',this)">📄 Papers</button>
+    <button class="tab-btn" onclick="switchTab('sponsors',this)">🤝 Sponsors</button>
+    <button class="tab-btn admin-only" id="tab-users-btn" onclick="switchTab('users',this)">⚙️ Users</button>
+  </nav>
+
+  <!-- TASKS -->
+  <div class="section active" id="tab-tasks">
+    <div class="section-header">
+      <div class="section-title">Conference Tasks</div>
+      <div class="section-actions">
+        <input class="search-box" placeholder="Search..." oninput="filterTable('tasks-table',this.value)"/>
+        <button class="btn btn-orange writer-only" onclick="openModal('tasks')">+ Add Task</button>
+        <button class="btn btn-outline" onclick="exportCSV('tasks')">Export CSV</button>
+      </div>
+    </div>
+    <div class="stats-bar" id="tasks-stats"></div>
+    <div class="table-wrap">
+      <div class="loading" id="tasks-loading">Loading...</div>
+      <table id="tasks-table" style="display:none">
+        <thead><tr><th>Category</th><th>Task</th><th>Owner</th><th>Priority</th><th>Status</th><th>Due Date</th><th>Notes</th><th>By</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="tasks-empty" style="display:none"><div class="icon">📋</div><p>No tasks yet.</p></div>
+    </div>
+  </div>
+
+  <!-- QUERIES -->
+  <div class="section" id="tab-queries">
+    <div class="section-header">
+      <div class="section-title">Contact Us Queries</div>
+      <div class="section-actions">
+        <input class="search-box" placeholder="Search..." oninput="filterTable('queries-table',this.value)"/>
+        <button class="btn btn-orange writer-only" onclick="openModal('queries')">+ Log Query</button>
+        <button class="btn btn-outline" onclick="exportCSV('queries')">Export CSV</button>
+      </div>
+    </div>
+    <div class="stats-bar" id="queries-stats"></div>
+    <div class="table-wrap">
+      <div class="loading" id="queries-loading">Loading...</div>
+      <table id="queries-table" style="display:none">
+        <thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Subject</th><th>Assigned To</th><th>Response Date</th><th>Status</th><th>By</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="queries-empty" style="display:none"><div class="icon">📬</div><p>No queries logged yet.</p></div>
+    </div>
+  </div>
+
+  <!-- PAPERS -->
+  <div class="section" id="tab-papers">
+    <div class="section-header">
+      <div class="section-title">Paper Review Tracker</div>
+      <div class="section-actions">
+        <input class="search-box" placeholder="Search..." oninput="filterTable('papers-table',this.value)"/>
+        <button class="btn btn-orange writer-only" onclick="openModal('papers')">+ Add Paper</button>
+        <button class="btn btn-outline" onclick="exportCSV('papers')">Export CSV</button>
+      </div>
+    </div>
+    <div class="stats-bar" id="papers-stats"></div>
+    <div class="table-wrap">
+      <div class="loading" id="papers-loading">Loading...</div>
+      <table id="papers-table" style="display:none">
+        <thead><tr><th>Title</th><th>Authors</th><th>Reviewer</th><th>Due Date</th><th>Days Left</th><th>Status</th><th>Decision</th><th>By</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="papers-empty" style="display:none"><div class="icon">📄</div><p>No papers assigned yet.</p></div>
+    </div>
+  </div>
+
+  <!-- SPONSORS -->
+  <div class="section" id="tab-sponsors">
+    <div class="section-header">
+      <div class="section-title">Sponsors, Patrons &amp; Supporters Pipeline</div>
+      <div class="section-actions">
+        <input class="search-box" placeholder="Search..." oninput="filterTable('sponsors-table',this.value)"/>
+        <button class="btn btn-orange writer-only" onclick="openModal('sponsors')">+ Add Sponsor</button>
+        <button class="btn btn-outline" onclick="exportCSV('sponsors')">Export CSV</button>
+      </div>
+    </div>
+    <div class="stats-bar" id="sponsors-stats"></div>
+    <div class="table-wrap">
+      <div class="loading" id="sponsors-loading">Loading...</div>
+      <table id="sponsors-table" style="display:none">
+        <thead><tr><th>Organization</th><th>Tier</th><th>Contact</th><th>Email</th><th>Status</th><th>Agreement</th><th>Logo</th><th>By</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-state" id="sponsors-empty" style="display:none"><div class="icon">🤝</div><p>No sponsors tracked yet.</p></div>
+    </div>
+  </div>
+
+  <!-- USERS (Admin only) -->
+  <div class="section" id="tab-users">
+    <div class="section-header">
+      <div class="section-title">User Management</div>
+      <div class="section-actions">
+        <button class="btn btn-orange" onclick="openUserModal()">+ Add User</button>
+      </div>
+    </div>
+
+    <!-- First-time seed panel -->
+    <div class="seed-panel" id="seed-panel" style="display:none">
+      <h3>⚡ First-time Setup — Create Admin Account</h3>
+      <p>No users exist yet. Create your Admin account (Brij Mohan) to get started. Choose a PIN you will remember.</p>
+      <div class="seed-row">
+        <input type="password" id="seed-pin" placeholder="Choose a PIN (4-8 digits)" maxlength="8"/>
+        <button class="btn btn-primary" onclick="seedAdmin()">Create Admin</button>
+      </div>
+    </div>
+
+    <div class="users-grid" id="users-grid"></div>
+    <div class="empty-state" id="users-empty" style="display:none"><div class="icon">👤</div><p>No users found.</p></div>
+  </div>
+
+</div><!-- end app-shell -->
+
+<!-- ============================================================
+     MODAL
+============================================================ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Add Item</div>
+    <div id="modal-form-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveRow()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ================================================================
+// STATE
+// ================================================================
+// ================================================================
+// CONFIG — paste your Apps Script Web App URL between the quotes below
+// ================================================================
+const HARDCODED_URL = 'YOUR_APPS_SCRIPT_URL_HERE';
+let SCRIPT_URL = HARDCODED_URL.startsWith('https://')
+  ? HARDCODED_URL
+  : (localStorage.getItem('iget_script_url') || '');
+let currentTab  = 'tasks';
+let editingId   = null;
+let editingType = null; // 'row' or 'user'
+let currentUser = JSON.parse(localStorage.getItem('iget_user') || 'null');
+let cache       = { tasks:[], queries:[], papers:[], sponsors:[], users:[] };
+
+// ================================================================
+// BOOT
+// ================================================================
+window.addEventListener('DOMContentLoaded', async () => {
+  // Guard: script-url-input only exists when setup panel is uncommented
+  const urlInput = document.getElementById('script-url-input');
+  if (urlInput && SCRIPT_URL) urlInput.value = SCRIPT_URL;
+
+  // Restore session from localStorage
+  const saved = localStorage.getItem('iget_user');
+  if (saved) {
+    try { currentUser = JSON.parse(saved); } catch(e) { currentUser = null; }
+  }
+
+  if (currentUser && SCRIPT_URL) {
+    showApp();
+    await loadUserList();
+    loadTab('tasks');
+  } else {
+    showLogin();
+  }
+});
+
+// ================================================================
+// LOGIN / LOGOUT
+// ================================================================
+function showLogin() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app-shell').style.display    = 'none';
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display    = 'block';
+  applyRole();
+}
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pin   = document.getElementById('login-pin').value;
+  const err   = document.getElementById('login-error');
+  const btn   = document.getElementById('login-btn');
+  err.style.display = 'none';
+
+  if (!email || !pin) { err.textContent = 'Please enter your email and PIN.'; err.style.display = 'block'; return; }
+  if (!SCRIPT_URL)    { err.textContent = 'Google Sheets not connected. Contact your administrator.'; err.style.display = 'block'; return; }
+
+  // Show spinner
+  btn.disabled   = true;
+  btn.innerHTML  = '<span class="spinner"></span>Signing in...';
+
+  const res = await api('authenticate', null, { email, pin });
+
+  // Restore button
+  btn.disabled  = false;
+  btn.innerHTML = 'Sign In';
+  if (res && res.success) {
+    currentUser = res.user;
+    localStorage.setItem('iget_user', JSON.stringify(currentUser));
+    showApp();
+    loadTab('tasks');
+  } else {
+    err.textContent = (res && res.error) || 'Login failed.';
+    err.style.display = 'block';
+  }
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('iget_user');
+  showLogin();
+}
+
+function applyRole() {
+  if (!currentUser) return;
+  const role = currentUser.role;
+
+  // Header display
+  const titleStr = currentUser.title ? ' · ' + currentUser.title : '';
+  document.getElementById('user-display').textContent = currentUser.name + titleStr + ' · ' + role;
+  const pip = document.getElementById('role-pip');
+  pip.className = 'role-pip' + (role === 'Editor' ? ' editor' : role === 'Viewer' ? ' viewer' : '');
+
+  // Show/hide admin tab
+  if (role === 'Admin') {
+    document.getElementById('tab-users-btn').style.display = 'block';
+  }
+
+  // Write access
+  if (role === 'Viewer') {
+    document.querySelectorAll('.writer-only').forEach(el => el.style.display = 'none');
+  }
+}
+
+// ================================================================
+// SETUP
+// ================================================================
+function toggleSetup() {
+  const p = document.getElementById('setup-panel');
+  p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+}
+
+async function saveScriptUrl() {
+  const input = document.getElementById('script-url-input');
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val.startsWith('https://')) { alert('Please enter a valid URL.'); return; }
+  SCRIPT_URL = val;
+  localStorage.setItem('iget_script_url', SCRIPT_URL);
+  document.getElementById('setup-panel').style.display = 'none';
+  await loadUserList();
+  toast('Connected to Google Sheets.');
+}
+
+// ================================================================
+// API
+// ================================================================
+async function api(action, tab, extra = {}) {
+  if (!SCRIPT_URL) return null;
+  const body = { action, ...(tab ? { tab } : {}), ...extra };
+  try {
+    const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) });
+    return await res.json();
+  } catch(e) {
+    try {
+      const params = new URLSearchParams({ action, ...(tab ? { tab } : {}) });
+      const res = await fetch(SCRIPT_URL + '?' + params);
+      return await res.json();
+    } catch(e2) { return null; }
+  }
+}
+
+// ================================================================
+// USER LIST (for login dropdown + users tab)
+// ================================================================
+async function loadUserList() {
+  const res = await api('getUsers', null);
+  if (!res || !res.success) return;
+  cache.users = res.data || [];
+
+  // Render users grid if on users tab
+  renderUsersGrid(cache.users);
+
+  // Show seed panel if no users exist
+  const seedPanel = document.getElementById('seed-panel');
+  if (seedPanel) seedPanel.style.display = cache.users.length === 0 ? 'block' : 'none';
+
+  // Update conn dot
+  document.getElementById('conn-dot').classList.add('connected');
+}
+
+// ================================================================
+// TAB SWITCHING
+// ================================================================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  currentTab = tab;
+  if (tab === 'users') { loadUserList(); }
+  else { loadTab(tab); }
+}
+
+async function loadTab(tab) {
+  const loading = document.getElementById(tab + '-loading');
+  const table   = document.getElementById(tab + '-table');
+  const empty   = document.getElementById(tab + '-empty');
+  if (loading) loading.style.display = 'block';
+  if (table)   table.style.display = 'none';
+  if (empty)   empty.style.display = 'none';
+
+  const res = await api('getAll', tab);
+  if (!res || !res.success) {
+    if (loading) loading.textContent = 'Failed to load.';
+    return;
+  }
+  cache[tab] = res.data || [];
+  if (loading) loading.style.display = 'none';
+  renderTable(tab, cache[tab]);
+  renderStats(tab, cache[tab]);
+}
+
+// ================================================================
+// RENDER TABLES
+// ================================================================
+function renderTable(tab, rows) {
+  const table = document.getElementById(tab + '-table');
+  const empty = document.getElementById(tab + '-empty');
+  if (!table) return;
+  const tbody = table.querySelector('tbody');
+  tbody.innerHTML = '';
+  if (!rows.length) { table.style.display = 'none'; empty.style.display = 'block'; return; }
+  table.style.display = 'table'; empty.style.display = 'none';
+  rows.forEach(row => { const tr = document.createElement('tr'); tr.innerHTML = rowHTML(tab, row); tbody.appendChild(tr); });
+}
+
+const isWriter = () => currentUser && (currentUser.role === 'Admin' || currentUser.role === 'Editor');
+const isAdmin  = () => currentUser && currentUser.role === 'Admin';
+
+function actionBtns(tab, r) {
+  if (!isWriter()) return '<td>—</td>';
+  const del = isAdmin() ? `<button class="btn btn-danger btn-sm" onclick="deleteRow('${tab}','${r.ID}')">Del</button>` : '';
+  return `<td><div style="display:flex;gap:5px">
+    <button class="btn btn-outline btn-sm" onclick='openEditModal("${tab}",${JSON.stringify(r).replace(/'/g,"&#39;")})'>Edit</button>
+    ${del}</div></td>`;
+}
+
+function rowHTML(tab, r) {
+  const by = `<td style="font-size:11px;color:var(--text-muted)">${r['Updated By']||''}</td>`;
+  if (tab==='tasks') return `
+    <td><span class="badge ${catBadge(r['Category'])}">${r['Category']||''}</span></td>
+    <td>${r['Task']||''}</td><td>${r['Owner']||''}</td>
+    <td><span class="badge ${priBadge(r['Priority'])}">${r['Priority']||''}</span></td>
+    <td><span class="badge ${statusBadge(r['Status'])}">${r['Status']||''}</span></td>
+    <td>${r['Due Date']||''}</td>
+    <td style="font-size:12px;color:var(--text-muted);max-width:160px">${r['Notes']||''}</td>
+    ${by}${actionBtns(tab,r)}`;
+  if (tab==='queries') return `
+    <td>${r['Date Received']||''}</td><td>${r['Name']||''}</td>
+    <td style="font-size:12px">${r['Email']||''}</td><td>${r['Subject']||''}</td>
+    <td>${r['Assigned To']||''}</td><td>${r['Response Date']||''}</td>
+    <td><span class="badge ${queryStatusBadge(r['Status'])}">${r['Status']||''}</span></td>
+    ${by}${actionBtns(tab,r)}`;
+  if (tab==='papers') {
+    const days = daysLeft(r['Review Due Date']);
+    const dl = days===null?'': days<0?`<span class="badge badge-red">Overdue ${Math.abs(days)}d</span>`:
+               days<=3?`<span class="badge badge-orange">${days}d</span>`:`<span class="badge badge-green">${days}d</span>`;
+    return `<td>${r['Paper Title']||''}</td><td style="font-size:12px">${r['Authors']||''}</td>
+    <td>${r['Assigned Reviewer']||''}</td><td>${r['Review Due Date']||''}</td><td>${dl}</td>
+    <td><span class="badge ${reviewBadge(r['Review Status'])}">${r['Review Status']||''}</span></td>
+    <td><span class="badge ${decisionBadge(r['Decision'])}">${r['Decision']||''}</span></td>
+    ${by}${actionBtns(tab,r)}`;
+  }
+  if (tab==='sponsors') return `
+    <td><strong>${r['Organization']||''}</strong></td>
+    <td><span class="badge ${tierBadge(r['Tier'])}">${r['Tier']||''}</span></td>
+    <td>${r['Contact Person']||''}</td><td style="font-size:12px">${r['Email']||''}</td>
+    <td><span class="badge ${sponsorStatusBadge(r['Approach Status'])}">${r['Approach Status']||''}</span></td>
+    <td>${r['Agreement Signed']||''}</td><td>${r['Logo Received']||''}</td>
+    ${by}${actionBtns(tab,r)}`;
+  return '';
+}
+
+// ================================================================
+// USERS GRID
+// ================================================================
+function renderUsersGrid(users) {
+  const grid  = document.getElementById('users-grid');
+  const empty = document.getElementById('users-empty');
+  if (!grid) return;
+  if (!users.length) { grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = users.map(u => {
+    const initials = u['Name'].split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase();
+    const roleBadge = u['Role']==='Admin'?'badge-blue':u['Role']==='Editor'?'badge-yellow':'badge-gray';
+    const statusBdg = u['Status']==='Active'?'badge-green':'badge-red';
+    const delBtn = isAdmin() && u['Name'] !== currentUser.name
+      ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u['ID']}','${u['Name']}')">Remove</button>` : '';
+    return `<div class="user-card">
+      <div class="user-card-header">
+        <div class="user-avatar">${initials}</div>
+        <div>
+          <div class="user-card-name">${u['Name']}</div>
+          ${u['Title']?`<div style="font-size:12px;font-weight:600;color:var(--ieee-orange);margin-top:2px">${u['Title']}</div>`:''}
+          <div class="user-card-email">${u['Email']||''}</div>
+        </div>
+      </div>
+      <div class="user-card-meta">
+        <span class="badge ${roleBadge}">${u['Role']}</span>
+        <span class="badge ${statusBdg}">${u['Status']}</span>
+      </div>
+      ${u['Area of Responsibility']?`<div style="font-size:12px;color:var(--text-muted)"><strong style="color:var(--text)">Responsible for:</strong> ${u['Area of Responsibility']}</div>`:''}
+      <div class="user-card-actions">
+        <button class="btn btn-outline btn-sm" onclick='openEditUserModal(${JSON.stringify(u).replace(/'/g,"&#39;")})'>Edit</button>
+        ${delBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ================================================================
+// STATS
+// ================================================================
+function renderStats(tab, rows) {
+  const el = document.getElementById(tab+'-stats');
+  if (!el) return;
+  if (tab==='tasks') {
+    const done=rows.filter(r=>r['Status']==='Done').length;
+    const blk=rows.filter(r=>r['Status']==='Blocked').length;
+    const hi=rows.filter(r=>r['Priority']==='High').length;
+    el.innerHTML=chip(rows.length,'Total')+chip(done,'Done','var(--green)')+chip(blk,'Blocked','var(--red)')+chip(hi,'High Priority','var(--ieee-orange)');
+  }
+  if (tab==='queries') {
+    const nw=rows.filter(r=>r['Status']==='New').length;
+    const op=rows.filter(r=>r['Status']!=='Closed').length;
+    el.innerHTML=chip(rows.length,'Total')+chip(nw,'New','var(--ieee-orange)')+chip(op,'Open','var(--ieee-blue-lt)');
+  }
+  if (tab==='papers') {
+    const late=rows.filter(r=>daysLeft(r['Review Due Date'])<0).length;
+    const done=rows.filter(r=>r['Review Status']==='Submitted').length;
+    el.innerHTML=chip(rows.length,'Total')+chip(done,'Submitted','var(--green)')+chip(late,'Overdue','var(--red)');
+  }
+  if (tab==='sponsors') {
+    const conf=rows.filter(r=>r['Approach Status']==='Confirmed').length;
+    el.innerHTML=chip(rows.length,'Total')+chip(conf,'Confirmed','var(--green)');
+  }
+}
+function chip(n,l,c){return `<div class="stat-chip"><span class="num" ${c?'style="color:'+c+'"':''}>${n}</span>${l}</div>`;}
+
+// ================================================================
+// FORMS — functions so dropdowns can be built dynamically from cache
+// ================================================================
+function userOptions(selectedVal) {
+  const names = cache.users.filter(u => u['Status'] === 'Active').map(u => u['Name']);
+  if (!names.includes('TBD')) names.push('TBD');
+  return names.map(n => `<option${n === selectedVal ? ' selected' : ''}>${n}</option>`).join('');
+}
+
+function buildForm(tab, row) {
+  const v = (key) => row ? (row[key] || '') : '';
+  const fmtDate = (val) => {
+    if (!val) return '';
+    const d = new Date(val);
+    if (isNaN(d)) return val;
+    return d.toISOString().slice(0, 10);
+  };
+  const sel = (name, opts, cur) => {
+    return `<select name="${name}">${opts.map(o =>
+      `<option${o === (cur || v(name)) ? ' selected' : ''}>${o}</option>`).join('')}</select>`;
+  };
+
+  if (tab === 'tasks') return `<div class="form-grid">
+    <div class="form-group"><label>Category</label>${sel('Category',['Website','Content','Speakers & Keynotes','Sponsors & Patrons','Registration','Important Dates','Communications','Committee & Volunteers','Logistics & Venue','Other'])}</div>
+    <div class="form-group"><label>Owner</label><select name="Owner">${userOptions(v('Owner'))}</select></div>
+    <div class="form-group full"><label>Task</label><input type="text" name="Task" value="${v('Task')}" placeholder="Describe the task"/></div>
+    <div class="form-group"><label>Priority</label>${sel('Priority',['High','Medium','Low'])}</div>
+    <div class="form-group"><label>Status</label>${sel('Status',['Not Started','In Progress','Blocked','Done'])}</div>
+    <div class="form-group"><label>Due Date</label><input type="date" name="Due Date" value="${fmtDate(v('Due Date'))}"/></div>
+    <div class="form-group full"><label>Notes</label><textarea name="Notes" placeholder="Additional context...">${v('Notes')}</textarea></div>
+  </div>`;
+
+  if (tab === 'queries') return `<div class="form-grid">
+    <div class="form-group"><label>Date Received</label><input type="date" name="Date Received" value="${fmtDate(v('Date Received'))}"/></div>
+    <div class="form-group"><label>Status</label>${sel('Status',['New','In Progress','Responded','Closed'])}</div>
+    <div class="form-group"><label>Name</label><input type="text" name="Name" value="${v('Name')}" placeholder="Sender's name"/></div>
+    <div class="form-group"><label>Email</label><input type="email" name="Email" value="${v('Email')}" placeholder="sender@email.com"/></div>
+    <div class="form-group full"><label>Subject</label><input type="text" name="Subject" value="${v('Subject')}" placeholder="Query subject"/></div>
+    <div class="form-group full"><label>Query Summary</label><textarea name="Query Summary" placeholder="What did they ask?">${v('Query Summary')}</textarea></div>
+    <div class="form-group"><label>Assigned To</label><select name="Assigned To">${userOptions(v('Assigned To'))}</select></div>
+    <div class="form-group"><label>Response Date</label><input type="date" name="Response Date" value="${fmtDate(v('Response Date'))}"/></div>
+    <div class="form-group full"><label>Response Summary</label><textarea name="Response Summary" placeholder="How was it resolved?">${v('Response Summary')}</textarea></div>
+  </div>`;
+
+  if (tab === 'papers') return `<div class="form-grid">
+    <div class="form-group full"><label>Paper Title</label><input type="text" name="Paper Title" value="${v('Paper Title')}" placeholder="Full paper title"/></div>
+    <div class="form-group full"><label>Authors</label><input type="text" name="Authors" value="${v('Authors')}" placeholder="Author names"/></div>
+    <div class="form-group"><label>Submission Date</label><input type="date" name="Submission Date" value="${fmtDate(v('Submission Date'))}"/></div>
+    <div class="form-group"><label>Assigned Reviewer</label><select name="Assigned Reviewer">${userOptions(v('Assigned Reviewer'))}</select></div>
+    <div class="form-group"><label>Review Due Date</label><input type="date" name="Review Due Date" value="${fmtDate(v('Review Due Date'))}"/></div>
+    <div class="form-group"><label>Review Status</label>${sel('Review Status',['Assigned','In Progress','Submitted','Late'])}</div>
+    <div class="form-group"><label>Decision</label>${sel('Decision',['Pending','Accept','Minor Revision','Major Revision','Reject'])}</div>
+    <div class="form-group full"><label>Notes</label><textarea name="Notes" placeholder="Notes for this paper...">${v('Notes')}</textarea></div>
+  </div>`;
+
+  if (tab === 'sponsors') return `<div class="form-grid">
+    <div class="form-group full"><label>Organization</label><input type="text" name="Organization" value="${v('Organization')}" placeholder="Organization name"/></div>
+    <div class="form-group"><label>Tier</label>${sel('Tier',['Sponsor','Patron','Supporter'])}</div>
+    <div class="form-group"><label>Approach Status</label>${sel('Approach Status',['Approached','In Discussion','Confirmed','Declined'])}</div>
+    <div class="form-group"><label>Contact Person</label><input type="text" name="Contact Person" value="${v('Contact Person')}" placeholder="Name"/></div>
+    <div class="form-group"><label>Email</label><input type="email" name="Email" value="${v('Email')}" placeholder="contact@org.com"/></div>
+    <div class="form-group"><label>Amount / In-Kind</label><input type="text" name="Amount / In-Kind" value="${v('Amount / In-Kind')}" placeholder="e.g. $500 or In-Kind"/></div>
+    <div class="form-group"><label>Agreement Signed</label>${sel('Agreement Signed',['No','Yes','Pending'])}</div>
+    <div class="form-group"><label>Logo Received</label>${sel('Logo Received',['No','Yes'])}</div>
+    <div class="form-group"><label>Published on Site</label>${sel('Published on Site',['No','Yes'])}</div>
+    <div class="form-group full"><label>Notes</label><textarea name="Notes" placeholder="Additional notes...">${v('Notes')}</textarea></div>
+  </div>`;
+
+  if (tab === 'users') return `<div class="form-grid">
+    <div class="form-group"><label>Full Name</label><input type="text" name="Name" value="${v('Name')}" placeholder="Full name"/></div>
+    <div class="form-group"><label>Email</label><input type="email" name="Email" value="${v('Email')}" placeholder="email@org.com"/></div>
+    <div class="form-group"><label>Title</label><select name="Title">
+      <option value="">— Select title —</option>
+      ${['Conference Chair','Conference Vice-Chair','TPC Chair','TPC Publication Chair','TPC Vice Chair','TPC Hackathon Chair','Track Chair','Marketing & Publicity Chair','Marketing & Publicity Co-Chair','Marketing Chair Support','Local Arrangements Chair','Treasurer','Website Chair','Student Poster Competition Chair','Session Chair','Member at Large','Reviewer','Volunteer','Other']
+        .map(t => `<option${v('Title')===t?' selected':''}>${t}</option>`).join('')}
+    </select></div>
+    <div class="form-group"><label>Role</label>${sel('Role',['Editor','Viewer','Admin'])}</div>
+    <div class="form-group full"><label>Area of Responsibility</label><input type="text" name="Area of Responsibility" value="${v('Area of Responsibility')}" placeholder="e.g. Website, Sponsor outreach, Paper reviews"/></div>
+    <div class="form-group">
+      <label>PIN</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" name="PIN" id="pin-field" placeholder="${v('ID') ? 'Leave blank to keep current PIN' : 'Auto-generate or type'}" maxlength="8" style="flex:1"/>
+        <button type="button" onclick="generatePIN()" style="background:var(--ieee-blue);color:#fff;border:none;padding:8px 12px;border-radius:7px;cursor:pointer;font-size:12px;white-space:nowrap">Generate</button>
+      </div>
+      <span id="pin-hint" style="font-size:11px;color:var(--ieee-orange);margin-top:4px;display:none"></span>
+    </div>
+    <div class="form-group"><label>Status</label>${sel('Status',['Active','Inactive'])}</div>
+  </div>`;
+
+  return '';
+}
+
+function openModal(tab) {
+  if (!isWriter()) return;
+  editingId = null; editingType = 'row';
+  document.getElementById('modal-title').textContent = 'Add ' + tabLabel(tab);
+  document.getElementById('modal-form-body').innerHTML = buildForm(tab, null);
+  document.getElementById('modal-save-btn').textContent = 'Save';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openEditModal(tab, row) {
+  if (!isWriter()) return;
+  editingId = row['ID']; editingType = 'row';
+  document.getElementById('modal-title').textContent = 'Edit ' + tabLabel(tab);
+  document.getElementById('modal-form-body').innerHTML = buildForm(tab, row);
+  document.getElementById('modal-save-btn').textContent = 'Update';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openUserModal() {
+  if (!isAdmin()) return;
+  editingId = null; editingType = 'user';
+  document.getElementById('modal-title').textContent = 'Add User';
+  document.getElementById('modal-form-body').innerHTML = buildForm('users', null);
+  document.getElementById('modal-save-btn').textContent = 'Create User';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openEditUserModal(user) {
+  if (!isAdmin()) return;
+  editingId = user['ID']; editingType = 'user';
+  document.getElementById('modal-title').textContent = 'Edit User';
+  document.getElementById('modal-form-body').innerHTML = buildForm('users', user);
+  document.getElementById('modal-save-btn').textContent = 'Update User';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  editingId = null; editingType = null;
+}
+
+async function saveRow() {
+  const fields = {};
+  document.querySelectorAll('#modal-form-body [name]').forEach(el => {
+    fields[el.getAttribute('name')] = el.value;
+  });
+
+  let res;
+  if (editingType === 'user') {
+    if (editingId) {
+      if (!fields['PIN']) delete fields['PIN']; // keep existing PIN if blank
+      res = await api('updateUser', null, { id: editingId, user: fields });
+    } else {
+      res = await api('addUser', null, { user: fields, createdBy: currentUser.name });
+    }
+  } else {
+    if (editingId) {
+      res = await api('updateRow', currentTab, { id: editingId, row: fields, updatedBy: currentUser.name });
+    } else {
+      res = await api('addRow', currentTab, { row: fields, updatedBy: currentUser.name });
+    }
+  }
+
+  if (res && res.success) {
+    toast(editingId ? 'Updated.' : 'Added.');
+    closeModal();
+    if (editingType === 'user') loadUserList();
+    else loadTab(currentTab);
+  } else {
+    toast('Save failed. Please try again.', true);
+  }
+}
+
+async function deleteRow(tab, id) {
+  if (!isAdmin()) return;
+  if (!confirm('Delete this entry? This cannot be undone.')) return;
+  const res = await api('deleteRow', tab, { id });
+  if (res && res.success) { toast('Deleted.'); loadTab(tab); }
+  else toast('Delete failed.', true);
+}
+
+async function deleteUser(id, name) {
+  if (!isAdmin()) return;
+  if (!confirm(`Remove user "${name}"? They will no longer be able to log in.`)) return;
+  const res = await api('deleteUser', null, { id });
+  if (res && res.success) { toast('User removed.'); loadUserList(); }
+  else toast('Failed to remove user.', true);
+}
+
+async function seedAdmin() {
+  const pin = document.getElementById('seed-pin').value;
+  if (!pin || pin.length < 4) { toast('PIN must be at least 4 digits.', true); return; }
+  const res = await api('seedAdmin', null, { pin });
+  if (res && res.success) {
+    toast('Admin account created. You can now log in as Brij Mohan.');
+    document.getElementById('seed-panel').style.display = 'none';
+    await loadUserList();
+  } else {
+    toast((res && res.error) || 'Seed failed.', true);
+  }
+}
+
+// ================================================================
+// SEARCH / FILTER / EXPORT
+// ================================================================
+function filterTable(tableId, query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('#' + tableId + ' tbody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function exportCSV(tab) {
+  const rows = cache[tab];
+  if (!rows.length) { toast('Nothing to export.', true); return; }
+  const headers = Object.keys(rows[0]);
+  const csv = [headers.join(','), ...rows.map(r =>
+    headers.map(h => '"' + String(r[h]||'').replace(/"/g,'""') + '"').join(',')
+  )].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'iget-' + tab + '-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function generatePIN() {
+  const pin = Math.floor(100000 + Math.random() * 900000).toString();
+  const field = document.getElementById('pin-field');
+  const hint  = document.getElementById('pin-hint');
+  if (field) {
+    field.value = pin;
+    field.type  = 'text';
+    if (hint) { hint.textContent = 'Generated PIN: ' + pin + ' — copy this before saving.'; hint.style.display = 'block'; }
+  }
+}
+
+function daysLeft(d) {
+  if (!d) return null;
+  const due=new Date(d), now=new Date();
+  due.setHours(0,0,0,0); now.setHours(0,0,0,0);
+  return Math.round((due-now)/86400000);
+}
+function tabLabel(t) { return {tasks:'Task',queries:'Query',papers:'Paper',sponsors:'Sponsor',users:'User'}[t]||t; }
+function catBadge(c) { return {Website:'badge-blue',Content:'badge-purple','Speakers & Keynotes':'badge-orange','Sponsors & Patrons':'badge-green',Registration:'badge-yellow','Important Dates':'badge-red',Communications:'badge-blue','Committee & Volunteers':'badge-purple','Logistics & Venue':'badge-gray'}[c]||'badge-gray'; }
+function priBadge(p) { return {High:'badge-red',Medium:'badge-yellow',Low:'badge-green'}[p]||'badge-gray'; }
+function statusBadge(s) { return {'Not Started':'badge-gray','In Progress':'badge-blue',Blocked:'badge-red',Done:'badge-green'}[s]||'badge-gray'; }
+function queryStatusBadge(s) { return {New:'badge-orange','In Progress':'badge-blue',Responded:'badge-purple',Closed:'badge-green'}[s]||'badge-gray'; }
+function reviewBadge(s) { return {Assigned:'badge-blue','In Progress':'badge-yellow',Submitted:'badge-green',Late:'badge-red'}[s]||'badge-gray'; }
+function decisionBadge(s) { return {Pending:'badge-gray',Accept:'badge-green','Minor Revision':'badge-yellow','Major Revision':'badge-orange',Reject:'badge-red'}[s]||'badge-gray'; }
+function memberBadge(s) { return {Active:'badge-green','On Leave':'badge-yellow',Inactive:'badge-gray'}[s]||'badge-gray'; }
+function tierBadge(t) { return {Sponsor:'badge-blue',Patron:'badge-purple',Supporter:'badge-green'}[t]||'badge-gray'; }
+function sponsorStatusBadge(s) { return {Approached:'badge-gray','In Discussion':'badge-yellow',Confirmed:'badge-green',Declined:'badge-red'}[s]||'badge-gray'; }
+function toast(msg, isError) {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='show'+(isError?' error':'');
+  setTimeout(()=>{el.className='';},3000);
+}
+
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target===this) closeModal();
+});
+</script>
+</body>
+</html>
